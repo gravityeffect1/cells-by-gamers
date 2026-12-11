@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Cell Biology Made by Gamers — Chapter I: The Dawn of the Mitochondrion</title>
   <meta name="description" content="A pixel platformer where you play an ancient alphaproteobacterium on its way to becoming the mitochondrion. Educational cell biology game." />
   <meta name="author" content="Sara Sovix" />
@@ -10,7 +10,11 @@
   <meta property="og:description" content="Play a free-living bacterium, get engulfed, build a respiratory chain, and become an organelle." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#0a040e" />
-  <style>html, body { margin: 0; background: #0a040e; }</style>
+  <style>
+    html, body { margin: 0; min-height: 100%; background: #0a040e; }
+    body { overflow-x: hidden; overscroll-behavior: none; }
+    #root { min-height: 100dvh; }
+  </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a040e'/><ellipse cx='16' cy='16' rx='12' ry='7' fill='%23f08a5d'/><path d='M7 16 Q11.5 10 16 16 T25 16' stroke='%23ffd36e' stroke-width='2' fill='none'/></svg>" />
   <!-- CDN / chapter load-failure guard: show friendly error if any script fails to fetch -->
   <script>
@@ -874,6 +878,7 @@ function CellBioGame() {
   const [quizChars, setQuizChars] = useState(0);
   const [quizAnswer, setQuizAnswer] = useState(null);
   const [quizAtp, setQuizAtp] = useState(0);
+  const [hudTick, setHudTick] = useState(0);
 
   // Text currently being typed in the quiz scene: the line, the question,
   // or (once answered) the feedback.
@@ -1005,7 +1010,7 @@ function CellBioGame() {
     window.addEventListener("keydown", onDown, { passive: false });
     window.addEventListener("keyup", onUp);
 
-    let raf, last = performance.now();
+    let raf, last = performance.now(), hudSync = 0;
     let s;
     const spawnP = (st, x, y, color, n, spread) => { for (let i = 0; i < n; i++) st.particles.push({ x, y, vx: (Math.random() - 0.5) * spread, vy: (Math.random() - 1) * spread, life: 22, max: 22, color, size: 1 }); };
     const banner = (st, f, t = FACT_T) => { if (f) { st.banner = f; st.bannerT = t; } };
@@ -1625,6 +1630,7 @@ function CellBioGame() {
         else s.t += dt;
       }
       renderGame(dt); renderText();
+      if (modeRef.current === "play" && ++hudSync % 6 === 0) setHudTick((n) => n + 1);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -1693,12 +1699,11 @@ function CellBioGame() {
   const dirBtnStyle = { width: 54, height: 54, borderRadius: 12, fontSize: 22, lineHeight: "54px", textAlign: "center", background: "rgba(244,234,208,0.16)", border: "2px solid rgba(244,234,208,0.35)", color: "#f4ead0", fontFamily: "'Press Start 2P', monospace", cursor: "pointer" };
   const jumpBtnStyle = { width: 86, height: 86, borderRadius: "50%", fontSize: 12, background: "rgba(255,211,77,0.22)", border: "2px solid rgba(255,211,77,0.5)", color: "#1a1206", fontFamily: "'Press Start 2P', monospace", cursor: "pointer", fontWeight: "bold" };
   const holdHandlers = (key) => ({
-    onPointerDown: (e) => { e.preventDefault(); inputRef.current[key] = true; },
-    onPointerUp: (e) => { e.preventDefault(); inputRef.current[key] = false; },
-    onPointerLeave: () => { inputRef.current[key] = false; },
-    onPointerCancel: () => { inputRef.current[key] = false; },
+    onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture?.(e.pointerId); inputRef.current[key] = true; },
+    onPointerUp: (e) => { e.preventDefault(); inputRef.current[key] = false; e.currentTarget.releasePointerCapture?.(e.pointerId); },
+    onPointerCancel: (e) => { inputRef.current[key] = false; e.currentTarget.releasePointerCapture?.(e.pointerId); },
   });
-  const DirBtn = ({ dir, label }) => <button className="touch-btn" style={dirBtnStyle} {...holdHandlers(dir)}>{label}</button>;
+  const DirBtn = ({ dir, label, name }) => <button type="button" className="touch-btn dpad-btn" style={dirBtnStyle} aria-label={name} {...holdHandlers(dir)}>{label}</button>;
 
   const overlayWrap = { position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontFamily: "'Press Start 2P', monospace", color: "#f4ead0", padding: 24, background: "rgba(14,6,16,0.62)", overflowY: "auto", boxSizing: "border-box" };
   const bigBtn = { marginTop: 24, fontFamily: "'Press Start 2P', monospace", fontSize: 13, color: "#1a1206", background: "linear-gradient(180deg,#ffd34d,#e0a82e)", border: "2px solid #8a6418", borderRadius: 6, padding: "14px 22px", cursor: "pointer", boxShadow: "0 5px 0 #6e4f12" };
@@ -1746,13 +1751,56 @@ function CellBioGame() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box", background: "radial-gradient(circle at 50% 28%, #2a1020, #0a040e 72%)" }}>
+    <div className="app-shell" style={{ minHeight: "100dvh", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, boxSizing: "border-box", background: "radial-gradient(circle at 50% 28%, #2a1020, #0a040e 72%)" }}>
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
         .touch-controls { display: none; }
-        @media (pointer: coarse), (max-width: 820px) { .touch-controls { display: flex !important; } }
-        .touch-btn { -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; }
-        .touch-btn:active { background: rgba(255,211,77,0.35) !important; }
+        .mobile-hud { display: none; }
+        .touch-btn { -webkit-tap-highlight-color: transparent; touch-action: none; user-select: none; -webkit-user-select: none; box-sizing: border-box; }
+        .touch-btn:active { background: rgba(255,211,77,0.35) !important; transform: translateY(1px); }
+        .play-toolbar button { min-height: 42px; }
+    @media (pointer: coarse), (max-width: 820px), (orientation: landscape) and (max-height: 520px) {
+          .app-shell { align-items: flex-start !important; padding: max(8px, env(safe-area-inset-top)) 8px calc(10px + env(safe-area-inset-bottom)) !important; }
+          .game-wrap { width: 100% !important; }
+          .game-bezel { border-width: 2px !important; border-radius: 12px !important; }
+          .mobile-hud { display: flex; position: absolute; top: max(8px, env(safe-area-inset-top)); left: 8px; right: 8px; z-index: 4; pointer-events: none; flex-direction: column; gap: 5px; font-family: 'VT323', monospace; }
+          .mobile-hud-main { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid rgba(244,234,208,0.26); border-radius: 9px; background: rgba(10,4,14,0.78); box-shadow: 0 3px 12px rgba(0,0,0,0.35); }
+          .mobile-hud-group { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 19px; line-height: 1; white-space: nowrap; }
+          .mobile-hud-group.right { justify-content: flex-end; }
+          .mobile-hud-label { font-family: 'Press Start 2P', monospace; font-size: 7px; color: rgba(244,234,208,0.64); letter-spacing: 0.5px; }
+          .mobile-hud-zone { overflow: hidden; text-overflow: ellipsis; text-align: center; color: #f4ead0; font-size: 20px; white-space: nowrap; }
+          .mobile-hud-objective { align-self: center; max-width: 88%; padding: 3px 9px; border-radius: 999px; background: rgba(10,4,14,0.72); color: #ffe07a; font-size: 17px; line-height: 1.05; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .play-toolbar { top: 78px !important; right: 8px !important; bottom: auto !important; gap: 5px !important; }
+          .play-toolbar button { padding: 7px 8px !important; font-size: 8px !important; background: rgba(10,4,14,0.78) !important; }
+          .touch-controls { display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; width: 100%; margin-top: 10px !important; padding: 0 2px env(safe-area-inset-bottom) !important; box-sizing: border-box; }
+          .touch-pad, .touch-actions { display: flex; flex-direction: column; gap: 5px; }
+          .touch-pad { justify-self: start; }
+          .touch-actions { justify-self: end; align-items: flex-end; }
+          .touch-label { padding: 0 3px; color: rgba(244,234,208,0.48); font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: 1px; }
+          .dpad-grid { display: grid; grid-template-columns: repeat(3, 62px); grid-template-rows: repeat(3, 62px); gap: 4px; }
+          .dpad-btn { width: 62px !important; height: 62px !important; min-width: 62px; min-height: 62px; border-radius: 15px !important; font-size: 25px !important; line-height: 1 !important; background: rgba(244,234,208,0.16) !important; }
+          .touch-action-row { display: flex; align-items: center; gap: 8px; }
+          .drop-btn { width: 62px !important; height: 62px !important; min-width: 62px; min-height: 62px; padding: 0 !important; font-size: 9px !important; }
+          .jump-btn { width: 82px !important; height: 82px !important; min-width: 82px; min-height: 82px; font-size: 11px !important; box-shadow: 0 4px 0 rgba(110,79,18,0.7); }
+        }
+        @media (max-width: 370px) {
+          .dpad-grid { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 3px; }
+          .dpad-btn { width: 56px !important; height: 56px !important; min-width: 56px; min-height: 56px; }
+          .drop-btn { width: 56px !important; height: 56px !important; min-width: 56px; min-height: 56px; }
+          .jump-btn { width: 76px !important; height: 76px !important; min-width: 76px; min-height: 76px; }
+          .touch-controls { gap: 5px; }
+          .mobile-hud-zone { font-size: 18px; }
+        }
+    @media (orientation: landscape) and (max-height: 520px) {
+      .app-shell { align-items: center !important; padding: 6px max(8px, env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right)) !important; }
+      .game-wrap { width: 100% !important; }
+      .game-bezel { width: min(58vw, 460px) !important; margin: 0 auto; }
+      .mobile-hud { display: flex !important; }
+      .play-toolbar { top: 78px !important; right: 8px !important; bottom: auto !important; }
+      .touch-controls { display: grid !important; }
+      .touch-controls { position: relative; z-index: 5; margin-top: -96px !important; padding: 0 10px env(safe-area-inset-bottom) !important; }
+      .touch-label { text-shadow: 0 1px 3px #0a040e; }
+    }
         @keyframes titleGlow {
           0%,100% { text-shadow: 0 6px 0 #2c5a1c, 0 0 22px rgba(159,224,106,0.22); }
           50%      { text-shadow: 0 6px 0 #2c5a1c, 0 0 56px rgba(159,224,106,0.65), 0 0 110px rgba(159,224,106,0.18); }
@@ -1769,16 +1817,16 @@ function CellBioGame() {
         .credits-scroll { animation: creditsScroll ${CREDITS_SCROLL_MS - 1500}ms linear forwards; }
       `}</style>
 
-      <div style={{ position: "relative", width: "min(1280px, 99vw)", maxWidth: 1280 }}>
+      <div className="game-wrap" style={{ position: "relative", width: "min(1280px, 99vw)", maxWidth: 1280 }}>
         <div className="game-bezel" style={{ position: "relative", borderRadius: 6, overflow: "hidden", border: "3px solid #3a2040", outline: "1px solid #6a3a5a" }}>
           <canvas ref={gameRef} width={VW} height={VH} style={{ width: "100%", display: "block", imageRendering: "pixelated", background: "#160a14" }} />
           <canvas ref={textRef} width={TW} height={TH} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }} />
           <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 3, backgroundImage: "repeating-linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 3px, rgba(0,0,0,0.1) 3px, rgba(0,0,0,0.1) 4px)" }} />
 
           {mode === "play" && (
-            <div style={{ position: "absolute", right: 12, bottom: 12, display: "flex", gap: 8, zIndex: 4 }}>
+            <div className="play-toolbar" style={{ position: "absolute", right: 12, bottom: 12, display: "flex", gap: 8, zIndex: 6 }}>
               {[["MENU", () => setModeBoth("levelselect")], [muted ? "SFX OFF" : "SFX ON", toggleMute]].map(([label, fn]) => (
-                <button key={label} onClick={fn} style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: "#f4ead0", background: "rgba(20,12,24,0.5)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 6, padding: "6px 8px", cursor: "pointer" }}>{label}</button>
+                <button type="button" key={label} onClick={fn} style={{ fontFamily: "'Press Start 2P', monospace", fontSize: 10, color: "#f4ead0", background: "rgba(20,12,24,0.5)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 6, padding: "6px 8px", cursor: "pointer" }}>{label}</button>
               ))}
             </div>
           )}
@@ -1977,18 +2025,38 @@ function CellBioGame() {
               </div>
             </div>
           )}
+
+          {mode === "play" && stateRef.current && (() => {
+            const live = stateRef.current;
+            const livePlayer = live.player;
+            const liveZone = zoneFor(live.world, livePlayer.x + livePlayer.w / 2, livePlayer.y + livePlayer.h / 2);
+            return <div className="mobile-hud" data-hud-tick={hudTick} aria-label="Game status">
+              <div className="mobile-hud-main">
+                <div className="mobile-hud-group"><span className="mobile-hud-label">MEM</span><span style={{ color: "#9fe06a" }}>{"●".repeat(livePlayer.hearts)}<span style={{ color: "rgba(244,234,208,0.25)" }}>{"○".repeat(Math.max(0, 3 - livePlayer.hearts))}</span></span></div>
+                <div className="mobile-hud-zone">{liveZone.name}</div>
+                <div className="mobile-hud-group right"><span style={{ color: "#ffd34d" }}>ATP {live.atp}</span><span className="mobile-hud-label">{Math.round(live.bio.potential * 100)}%</span></div>
+              </div>
+              <div className="mobile-hud-objective">{live.objective ? "▶ " + live.objective.label : "Explore the cell"}</div>
+            </div>;
+          })()}
         </div>
 
         {mode === "play" && (
-          <div className="touch-controls" style={{ justifyContent: "space-between", alignItems: "center", marginTop: 12, padding: "0 6px" }}>
-            <div style={{ display: "grid", gridTemplateColumns: "54px 54px 54px", gridTemplateRows: "54px 54px 54px", gap: 5 }}>
-              <div /><DirBtn dir="up" label="↑" /><div />
-              <DirBtn dir="left" label="←" /><div /><DirBtn dir="right" label="→" />
-              <div /><DirBtn dir="down" label="↓" /><div />
+          <div className="touch-controls" aria-label="Touch controls">
+            <div className="touch-pad">
+              <div className="touch-label">MOVE</div>
+              <div className="dpad-grid">
+                <div /><DirBtn dir="up" label="↑" name="Move up" /><div />
+                <DirBtn dir="left" label="←" name="Move left" /><div /><DirBtn dir="right" label="→" name="Move right" />
+                <div /><DirBtn dir="down" label="↓" name="Move down" /><div />
+              </div>
             </div>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <button className="touch-btn" style={{ ...dirBtnStyle, width: 64, fontSize: 10 }} onPointerDown={(e) => { e.preventDefault(); pressDrop(); }}>DROP</button>
-              <button className="touch-btn" style={jumpBtnStyle} onPointerDown={(e) => { e.preventDefault(); pressJump(); }}>JUMP</button>
+            <div className="touch-actions">
+              <div className="touch-label">ACTION</div>
+              <div className="touch-action-row">
+                <button type="button" className="touch-btn drop-btn" style={{ ...dirBtnStyle, width: 64, fontSize: 10 }} aria-label="Drop carried item" onPointerDown={(e) => { e.preventDefault(); pressDrop(); }}>DROP</button>
+                <button type="button" className="touch-btn jump-btn" style={jumpBtnStyle} aria-label="Jump" onPointerDown={(e) => { e.preventDefault(); pressJump(); }}>JUMP</button>
+              </div>
             </div>
           </div>
         )}
