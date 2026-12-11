@@ -1,0 +1,14 @@
+# Static site — no build step. Drag-and-drop this folder/zip onto Netlify,
+# or connect the repo with publish directory "." and an empty build command.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/*.jsx"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
