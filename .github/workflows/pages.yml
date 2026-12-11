@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The repository is a static site, so the uploaded artifact is the repository root.
   deploy:
     environment:
       name: github-pages
