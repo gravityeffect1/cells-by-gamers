@@ -1,5 +1,4 @@
-# Static site — no build step. Drag-and-drop this folder/zip onto Netlify,
-# or connect the repo with publish directory "." and an empty build command.
+# Cell Biology Made by Gamers — static site, no build step.
 [build]
   publish = "."
 
@@ -7,8 +6,3 @@
   for = "/*.jsx"
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
-
-[[headers]]
-  for = "/assets/*"
-  [headers.values]
-    Cache-Control = "public, max-age=604800"
